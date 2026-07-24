@@ -16,13 +16,14 @@
 
 package uk.gov.hmrc.perftests.tests
 
-import io.gatling.core.Predef._
+import io.gatling.core.Predef.*
 import io.gatling.core.action.builder.ActionBuilder
 import io.gatling.core.check.CheckBuilder
 import io.gatling.core.check.regex.RegexCheckType
 import io.gatling.core.session.Expression
+import io.gatling.core.session.el.*
 import io.gatling.core.structure.ChainBuilder
-import io.gatling.http.Predef._
+import io.gatling.http.Predef.*
 import io.gatling.http.request.builder.HttpRequestBuilder
 import uk.gov.hmrc.performance.conf.ServicesConfiguration
 
@@ -31,7 +32,7 @@ import scala.concurrent.duration.DurationInt
 object Requests extends ServicesConfiguration {
 
   val upscanTimer: Int  = 25
-  val statusChecks: Int = 12
+  val statusChecks: Int = 50
   val refreshes: Int    = 5
 
   val baseUrl: String     = baseUrlFor("crs-fatca-reporting-frontend")
@@ -50,17 +51,17 @@ object Requests extends ServicesConfiguration {
   val postAuthLoginDetails: HttpRequestBuilder =
     http("Enter Auth login details")
       .post(baseUrlAuth + authRoute)
-      .formParam("authorityId", "")
-      .formParam("redirectionUrl", baseUrl + route)
-      .formParam("credentialStrength", "strong")
-      .formParam("confidenceLevel", "50")
-      .formParam("affinityGroup", "Organisation")
-      .formParam("enrolment[0].name", "HMRC-FATCA-ORG")
-      .formParam("enrolment[0].taxIdentifier[0].name", "FATCAID")
-      .formParam("enrolment[0].taxIdentifier[0].value", "2009234567")
-      .formParam("enrolment[0].state", "Activated")
+      .formParam("authorityId", "".el[String])
+      .formParam("redirectionUrl", (baseUrl + route).el[String])
+      .formParam("credentialStrength", "strong".el[String])
+      .formParam("confidenceLevel", "50".el[String])
+      .formParam("affinityGroup", "Organisation".el[String])
+      .formParam("enrolment[0].name", "HMRC-FATCA-ORG".el[String])
+      .formParam("enrolment[0].taxIdentifier[0].name", "FATCAID".el[String])
+      .formParam("enrolment[0].taxIdentifier[0].value", "2009234567".el[String])
+      .formParam("enrolment[0].state", "Activated".el[String])
       .check(status.is(303))
-      .check(header("Location").is(baseUrl + route).saveAs("LandingPage"))
+      .check(header("Location".el[String]).is(baseUrl + route).saveAs("LandingPage"))
 
   val getUploadPage: HttpRequestBuilder =
     http("Get Upload an XML file")
@@ -71,45 +72,45 @@ object Requests extends ServicesConfiguration {
 
   val postCRSValidFileUpload: HttpRequestBuilder =
     http("Post a valid file Upload")
-      .post("#{fileUploadAmazonUrl}")
+      .post("#{fileUploadAmazonUrl}".el[String])
       .asMultipartForm
       .form("#{CRSFATCAUploadForm}")
       .bodyPart(RawFileBodyPart("file", "data/valid-crs-slowresponseaccepted-xml.xml"))
       .check(status.is(303))
-      .check(header("location").saveAs("Status"))
+      .check(header("location".el[String]).saveAs("Status"))
 
   val postFATCAValidFileUpload: HttpRequestBuilder =
     http("Post a valid file Upload")
-      .post("#{fileUploadAmazonUrl}")
+      .post("#{fileUploadAmazonUrl}".el[String])
       .asMultipartForm
       .form("#{CRSFATCAUploadForm}")
       .bodyPart(RawFileBodyPart("file", "data/valid-fatca-elections-not-sent-slowresponseaccepted-xml.xml"))
       .check(status.is(303))
-      .check(header("location").saveAs("Status"))
+      .check(header("location".el[String]).saveAs("Status"))
 
   val postCRSInvalidSchemaFileUpload: HttpRequestBuilder =
     http("Post an Invalid Crs Schema error file upload")
-      .post("#{fileUploadAmazonUrl}")
+      .post("#{fileUploadAmazonUrl}".el[String])
       .asMultipartForm
       .form("#{CRSFATCAUploadForm}")
       .bodyPart(RawFileBodyPart("file", "data/crs-schemaerrors.xml"))
       .check(status.is(303))
-      .check(header("location").saveAs("Status"))
+      .check(header("location".el[String]).saveAs("Status"))
 
   val postCRSInvalidBRFileUpload: HttpRequestBuilder =
     http("Post an Invalid Crs business rules file upload")
-      .post("#{fileUploadAmazonUrl}")
+      .post("#{fileUploadAmazonUrl}".el[String])
       .asMultipartForm
       .form("#{CRSFATCAUploadForm}")
       .bodyPart(RawFileBodyPart("file", "data/valid-crs-rules-errors-slowresponserejected-xml.xml"))
       .check(status.is(303))
-      .check(header("location").saveAs("Status"))
+      .check(header("location".el[String]).saveAs("Status"))
 
   val getUploadIdStatus: HttpRequestBuilder =
     http("Get Status Page")
-      .get("#{Status}")
+      .get("#{Status}".el[String])
       .check(status.is(303))
-      .check(header("Location").saveAs("validationRedirect"))
+      .check(header("Location".el[String]).saveAs("validationRedirect"))
 
   val pollUntilValidated: List[ActionBuilder] =
     asLongAsDuring(
@@ -118,30 +119,30 @@ object Requests extends ServicesConfiguration {
     ) {
       exec(
         http("Poll Status")
-          .get("#{Status}")
+          .get("#{Status}".el[String])
           .check(status.is(303))
-          .check(header("Location").saveAs("validationRedirect"))
+          .check(header("Location".el[String]).saveAs("validationRedirect"))
           .silent
       ).pause(3.seconds)
     }.actionBuilders
 
   val getValidationRedirect: HttpRequestBuilder =
     http("Get Validation Redirect")
-      .get(baseUrl + "#{validationRedirect}")
+      .get((baseUrl + "#{validationRedirect}").el[String])
       .check(status.in(200, 303))
-      .check(header("Location").optional.saveAs("finalRedirect"))
+      .check(header("Location".el[String]).optional.saveAs("finalRedirect"))
 
   val getValidation: HttpRequestBuilder =
     http("Get Validation - Valid")
       .get(baseUrl + "/report-for-crs-and-fatca/file-validation")
       .check(status.is(303))
-      .check(header("Location").is(route + "/elections/report-elections").saveAs("ReportElections"))
+      .check(header("Location".el[String]).is(route + "/elections/report-elections").saveAs("ReportElections"))
 
   val getValidationSchemaErrors: HttpRequestBuilder =
     http("Get Validation - Invalid - Schema Errors")
       .get(baseUrl + "/report-for-crs-and-fatca/file-validation")
       .check(status.is(303))
-      .check(header("Location").is(route + "/problem/data-errors").saveAs("SchemaErrorsPage"))
+      .check(header("Location".el[String]).is(route + "/problem/data-errors").saveAs("SchemaErrorsPage"))
 
   val getSchemaErrorPage: HttpRequestBuilder =
     http("get schema error page")
@@ -151,111 +152,111 @@ object Requests extends ServicesConfiguration {
 
   val getReportElectionsPage: HttpRequestBuilder =
     http("Get Report Elections")
-      .get(baseUrl + "#{ReportElections}")
+      .get((baseUrl + "#{ReportElections}").el[String])
       .check(status.is(200))
       .check(css(inputSelectionByName("csrfToken"), "value").saveAs("csrfToken"))
 
   val postReportElectionsYesPage: HttpRequestBuilder =
     http("post report elections-yes")
-      .post(baseUrl + "#{ReportElections}")
-      .formParam("csrfToken", "#{csrfToken}")
-      .formParam("value", "true")
+      .post((baseUrl + "#{ReportElections}").el[String])
+      .formParam("csrfToken", "#{csrfToken}".el[String])
+      .formParam("value", "true".el[String])
       .check(status.is(303))
-      .check(header("Location").is(route + "/elections/crs/contracts").saveAs("crsContracts"))
+      .check(header("Location".el[String]).is(route + "/elections/crs/contracts").saveAs("crsContracts"))
 
   val postFatcaReportElectionsYesPage: HttpRequestBuilder =
     http("post report elections-yes")
-      .post(baseUrl + "#{ReportElections}")
-      .formParam("csrfToken", "#{csrfToken}")
-      .formParam("value", "true")
+      .post((baseUrl + "#{ReportElections}").el[String])
+      .formParam("csrfToken", "#{csrfToken}".el[String])
+      .formParam("value", "true".el[String])
       .check(status.is(303))
       .check(
-        header("Location").is(route + "/elections/fatca/us-treasury-regulations").saveAs("fatcaUSTreasuryRegulation")
+        header("Location".el[String])
+          .is(route + "/elections/fatca/us-treasury-regulations")
+          .saveAs("fatcaUSTreasuryRegulation")
       )
 
   val postReportElectionsNoPage: HttpRequestBuilder =
     http("post report elections-yes")
-      .post(baseUrl + "#{ReportElections}")
-      .formParam("csrfToken", "#{csrfToken}")
-      .formParam("value", "false")
+      .post((baseUrl + "#{ReportElections}").el[String])
+      .formParam("csrfToken", "#{csrfToken}".el[String])
+      .formParam("value", "false".el[String])
       .check(status.is(303))
-      .check(header("Location").is(route + "/check-your-file-details").saveAs("checkYourFileDetails"))
+      .check(header("Location".el[String]).is(route + "/check-your-file-details").saveAs("checkYourFileDetails"))
 
   val getElectionsCrsContractsPage: HttpRequestBuilder =
     http("Get CRS Contracts")
-      .get(baseUrl + "#{crsContracts}")
+      .get((baseUrl + "#{crsContracts}").el[String])
       .check(status.is(200))
       .check(css(inputSelectionByName("csrfToken"), "value").saveAs("csrfToken"))
 
   val getUSTreasuryRegulationsPage: HttpRequestBuilder =
     http("Get US Treasury Regulations")
-      .get(baseUrl + "#{fatcaUSTreasuryRegulation}")
+      .get((baseUrl + "#{fatcaUSTreasuryRegulation}").el[String])
       .check(status.is(200))
       .check(css(inputSelectionByName("csrfToken"), "value").saveAs("csrfToken"))
 
   val postElectionsCrsContractsPage: HttpRequestBuilder =
     http("post crs contracts-yes")
-      .post(baseUrl + "#{crsContracts}")
-      .formParam("csrfToken", "#{csrfToken}")
-      .formParam("value", "true")
+      .post((baseUrl + "#{crsContracts}").el[String])
+      .formParam("csrfToken", "#{csrfToken}".el[String])
+      .formParam("value", "true".el[String])
       .check(status.is(303))
-      .check(header("Location").is(route + "/elections/crs/dormant-accounts").saveAs("crsDormantAccounts"))
+      .check(header("Location".el[String]).is(route + "/elections/crs/dormant-accounts").saveAs("crsDormantAccounts"))
 
-  val postUSTreasuryRegulationsPage: HttpRequestBuilder=
+  val postUSTreasuryRegulationsPage: HttpRequestBuilder =
     http("Post FATCA US Treasury Regulations-yes")
-      .post(baseUrl + "#{fatcaUSTreasuryRegulation}")
-      .formParam("csrfToken", "#{csrfToken}")
-      .formParam("value", "true")
+      .post((baseUrl + "#{fatcaUSTreasuryRegulation}").el[String])
+      .formParam("csrfToken", "#{csrfToken}".el[String])
+      .formParam("value", "true".el[String])
       .check(status.is(303))
-      .check(header("Location").is(route + "/elections/fatca/thresholds").saveAs("fatcaThresholds"))
-
+      .check(header("Location".el[String]).is(route + "/elections/fatca/thresholds").saveAs("fatcaThresholds"))
 
   val getElectionsCrsDormantAccountsPage: HttpRequestBuilder =
     http("Get CRS Dormant Accounts")
-      .get(baseUrl + "#{crsDormantAccounts}")
+      .get((baseUrl + "#{crsDormantAccounts}").el[String])
       .check(status.is(200))
       .check(css(inputSelectionByName("csrfToken"), "value").saveAs("csrfToken"))
 
   val getFatcaThresholdsPage: HttpRequestBuilder =
     http("Get Fatca Thresholds page")
-      .get(baseUrl + "#{fatcaThresholds}")
+      .get((baseUrl + "#{fatcaThresholds}").el[String])
       .check(status.is(200))
       .check(css(inputSelectionByName("csrfToken"), "value").saveAs("csrfToken"))
 
   val postElectionsCrsDormantAccountsPage: HttpRequestBuilder =
     http("post crs dormant accounts-yes")
-      .post(baseUrl + "#{crsDormantAccounts}")
-      .formParam("csrfToken", "#{csrfToken}")
-      .formParam("value", "true")
+      .post((baseUrl + "#{crsDormantAccounts}").el[String])
+      .formParam("csrfToken", "#{csrfToken}".el[String])
+      .formParam("value", "true".el[String])
       .check(status.is(303))
-      .check(header("Location").is(route + "/elections/crs/thresholds").saveAs("crsThresholds"))
+      .check(header("Location".el[String]).is(route + "/elections/crs/thresholds").saveAs("crsThresholds"))
 
   val postFatcaThresholdsPage: HttpRequestBuilder =
     http("Get Fatca Thresholds - yes")
-      .post(baseUrl + "#{fatcaThresholds}")
-      .formParam("csrfToken", "#{csrfToken}")
-      .formParam("value", "true")
+      .post((baseUrl + "#{fatcaThresholds}").el[String])
+      .formParam("csrfToken", "#{csrfToken}".el[String])
+      .formParam("value", "true".el[String])
       .check(status.is(303))
-      .check(header("Location").is(route+"/check-your-file-details").saveAs("checkYourFileDetails"))
-
+      .check(header("Location".el[String]).is(route + "/check-your-file-details").saveAs("checkYourFileDetails"))
 
   val getElectionsCrsThresholdsPage: HttpRequestBuilder =
     http("Get CRS Thresholds")
-      .get(baseUrl + "#{crsThresholds}")
+      .get((baseUrl + "#{crsThresholds}").el[String])
       .check(status.is(200))
       .check(css(inputSelectionByName("csrfToken"), "value").saveAs("csrfToken"))
 
   val postElectionsCrsThresholdsPage: HttpRequestBuilder =
     http("post crs thresholds-yes")
-      .post(baseUrl + "#{crsThresholds}")
-      .formParam("csrfToken", "#{csrfToken}")
-      .formParam("value", "true")
+      .post((baseUrl + "#{crsThresholds}").el[String])
+      .formParam("csrfToken", "#{csrfToken}".el[String])
+      .formParam("value", "true".el[String])
       .check(status.is(303))
-      .check(header("Location").is(route + "/check-your-file-details").saveAs("checkYourFileDetails"))
+      .check(header("Location".el[String]).is(route + "/check-your-file-details").saveAs("checkYourFileDetails"))
 
   val getCheckYourFileDetailsPage: HttpRequestBuilder =
     http("Get Check Your File Details Page")
-      .get(baseUrl + "#{checkYourFileDetails}")
+      .get((baseUrl + "#{checkYourFileDetails}").el[String])
       .check(status.is(200))
 
   val getSendYourFilePage: HttpRequestBuilder =
@@ -266,25 +267,23 @@ object Requests extends ServicesConfiguration {
 
   val getElectionsNotSentPage: HttpRequestBuilder =
     http("Get Elections Not Sent Page")
-      .get(baseUrl + route +"/problem/elections-not-sent")
+      .get(baseUrl + route + "/problem/elections-not-sent")
       .check(css(inputSelectionByName("csrfToken"), "value").saveAs("csrfToken"))
       .check(status.is(200))
 
   val postSendYourFilePage: HttpRequestBuilder =
     http("Post send your file page")
       .post(baseUrl + route + "/send-your-file")
-      .formParam("csrfToken", "#{csrfToken}")
+      .formParam("csrfToken", "#{csrfToken}".el[String])
       .check(status.is(303))
-      .check(header("Location").is(route + "/still-checking-your-file").saveAs("stillCheckingYourFile"))
-
+      .check(header("Location".el[String]).is(route + "/still-checking-your-file").saveAs("stillCheckingYourFile"))
 
   val postElectionsNotSentPage: HttpRequestBuilder =
     http("Post elections not set page")
       .post(baseUrl + route + "/problem/elections-not-sent")
-      .formParam("csrfToken", "#{csrfToken}")
+      .formParam("csrfToken", "#{csrfToken}".el[String])
       .check(status.is(303))
-      .check(header("Location").is(route + "/still-checking-your-file").saveAs("stillCheckingYourFile"))
-
+      .check(header("Location".el[String]).is(route + "/still-checking-your-file").saveAs("stillCheckingYourFile"))
 
   val getSecondStatus: List[ActionBuilder] =
     repeat(statusChecks) {
@@ -333,12 +332,12 @@ object Requests extends ServicesConfiguration {
 
   val getBusinessRulesErrorsPage: HttpRequestBuilder =
     http("Get business rules errors page")
-      .get(baseUrl + route + "/problem/rules-errors/" + "#{uuid}")
+      .get((baseUrl + route + "/problem/rules-errors/" + "#{uuid}").el[String])
       .check(status.is(200))
 
   val getFileConfirmationPage: HttpRequestBuilder =
     http("Get file confirmation page")
-      .get(baseUrl + route + "/file-confirmation/" + "#{uuid}")
+      .get((baseUrl + route + "/file-confirmation/" + "#{uuid}").el[String])
       .check(status.is(200))
 
   def saveFileUploadUrl: CheckBuilder[RegexCheckType, String] =
@@ -354,7 +353,7 @@ object Requests extends ServicesConfiguration {
           http("poll status")
             .get(baseUrl + route + "/report/status")
             .check(status.is(303))
-            .check(header("status").saveAs("status"))
+            .check(header("status".el[String]).saveAs("status"))
             .silent
         )
           .pause(5)
