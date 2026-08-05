@@ -47,6 +47,23 @@ class Simulation extends PerformanceTestRunner {
       getSendYourFilePage,
       postSendYourFilePage
     )
+
+  setup("ValidCRSLargeFileUpload", "Uploading a valid CRS Large file")
+    .withActions(
+      getUploadPage,
+      postCRSLargeValidFileUpload,
+      getUploadIdStatus
+    )
+    .withActions(pollUntilValidated: _*)
+    .withActions(
+      getValidation,
+      getReportElectionsPage,
+      postReportElectionsNoPage,
+      getCheckYourFileDetailsPage,
+      getSendYourFilePage,
+      postSendYourFilePage
+    )
+
   setup("ValidFATCAFileUpload", "Uploading a valid FATCA file")
     .withActions(
       getUploadPage,
