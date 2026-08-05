@@ -79,6 +79,15 @@ object Requests extends ServicesConfiguration {
       .check(status.is(303))
       .check(header("location".el[String]).saveAs("Status"))
 
+  val postCRSLargeValidFileUpload: HttpRequestBuilder =
+    http("Post a large valid file Upload")
+      .post("#{fileUploadAmazonUrl}".el[String])
+      .asMultipartForm
+      .form("#{CRSFATCAUploadForm}")
+      .bodyPart(RawFileBodyPart("file", "data/valid-crs-large-slowresponseaccepted-xml.xml"))
+      .check(status.is(303))
+      .check(header("location".el[String]).saveAs("Status"))
+
   val postFATCAValidFileUpload: HttpRequestBuilder =
     http("Post a valid file Upload")
       .post("#{fileUploadAmazonUrl}".el[String])
